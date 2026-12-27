@@ -1,70 +1,109 @@
-const cards = [
-  ['আজকের বিক্রি', '৳৮,৪৫০', '#14231f'],
-  ['আজকের লাভ', '৳১,৫৫০', '#0b6b45'],
-  ['আজকের খরচ', '৳৩৫০', '#a4431d'],
-  ['মোট বাকি', '৳১২,৩০০', '#14231f'],
-  ['মাসিক বিক্রি', '৳১,৮৬,৫০০', '#14231f'],
-  ['মোট পণ্য', '১৪৮', '#14231f'],
+import { useState } from 'react'
+
+type Lang = 'bn' | 'en'
+
+const cards: [string, string, number, boolean, string][] = [
+  ['আজকের বিক্রি', "Today's Sales", 8450, true, '#13241f'],
+  ['আজকের লাভ', "Today's Profit", 1550, true, '#0b6b45'],
+  ['আজকের খরচ', "Today's Expense", 350, true, '#a4431d'],
+  ['মোট বাকি', 'Total Due', 12300, true, '#13241f'],
+  ['মাসিক বিক্রি', 'Monthly Sales', 186500, true, '#13241f'],
+  ['মোট পণ্য', 'Total Products', 148, false, '#13241f'],
 ]
 
-const lowStock = [
-  ['বডি লোশন', '৪ বোতল'],
-  ['শেভিং ফোম', '৬ পিস'],
-  ['খেলনা গাড়ি', '২ পিস'],
+type Row = [string, string, number, string, string]
+
+const lowStock: Row[] = [
+  ['বডি লোশন', 'Body Lotion', 4, 'বোতল', 'bottle'],
+  ['শেভিং ফোম', 'Shaving Foam', 6, 'পিস', 'pcs'],
+  ['খেলনা গাড়ি', 'Toy Car', 2, 'পিস', 'pcs'],
 ]
 
-const topSold = [
-  ['বলপেন', '৩২০ পিস'],
-  ['খাতা', '১৮৫ পিস'],
-  ['হেয়ার ক্লিপ', '১৪০ সেট'],
+const topSold: Row[] = [
+  ['বলপেন', 'Ball Pen', 320, 'পিস', 'pcs'],
+  ['খাতা', 'Notebook', 185, 'পিস', 'pcs'],
+  ['হেয়ার ক্লিপ', 'Hair Clip', 140, 'সেট', 'set'],
 ]
 
-const soon = () => alert('এই অংশটি পরের ধাপে তৈরি হবে')
+const menu = [
+  ['হোম', 'Home'],
+  ['বিক্রি', 'Sales'],
+  ['পণ্য', 'Products'],
+  ['বাকি', 'Due'],
+  ['আরও', 'More'],
+]
 
-function List({ title, rows }: { title: string; rows: string[][] }) {
-  return (
+function readLang(): Lang {
+  try {
+    return localStorage.getItem('lang') === 'en' ? 'en' : 'bn'
+  } catch {
+    return 'bn'
+  }
+}
+
+export default function App() {
+  const [lang, setLang] = useState<Lang>(readLang)
+  const t = (bn: string, en: string) => (lang === 'bn' ? bn : en)
+  const num = (n: number) =>
+    new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-IN').format(n)
+
+  const changeLang = () => {
+    const next: Lang = lang === 'bn' ? 'en' : 'bn'
+    setLang(next)
+    try {
+      localStorage.setItem('lang', next)
+    } catch {}
+  }
+
+  const soon = () =>
+    alert(t('এই অংশটি পরের ধাপে তৈরি হবে', 'Coming in a later step'))
+
+  const list = (title: string, rows: Row[]) => (
     <section style={{ background: '#fff', borderRadius: 12, padding: 16, marginTop: 12 }}>
-      <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>{title}</h2>
-      {rows.map(([name, qty]) => (
-        <div key={name} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
-          <span>{name}</span>
-          <strong>{qty}</strong>
+      <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>{title}</h2>
+      {rows.map(([bn, en, qty, unitBn, unitEn]) => (
+        <div key={en} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
+          <span>{t(bn, en)}</span>
+          <b>{num(qty)} {t(unitBn, unitEn)}</b>
         </div>
       ))}
     </section>
   )
-}
 
-export default function App() {
   return (
-    <div style={{ fontFamily: 'sans-serif', minHeight: '100vh', background: '#f3f5f4', color: '#14231f', paddingBottom: 80 }}>
-      <header style={{ background: '#0c3b32', color: '#fff', padding: 16 }}>
-        <div style={{ fontSize: 21, fontWeight: 700 }}>My Shop Manager</div>
-        <div style={{ fontSize: 13 }}>নমুনা ডেটা (আসল হিসাব নয়)</div>
+    <div style={{ background: '#f1f5f3', color: '#13241f', minHeight: '100vh', fontFamily: 'sans-serif', paddingBottom: 72 }}>
+      <header style={{ background: '#0c3b32', color: '#fff', padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <div style={{ fontSize: 22, fontWeight: 700 }}>My Shop Manager</div>
+          <div style={{ fontSize: 13 }}>{t('নমুনা ডেটা (আসল হিসাব নয়)', 'Sample data (not real)')}</div>
+        </div>
+        <button onClick={changeLang} style={{ background: '#fff', color: '#0c3b32', border: 0, borderRadius: 8, padding: '10px 14px', fontWeight: 700 }}>
+          {t('English', 'বাংলা')}
+        </button>
       </header>
 
-      <main style={{ maxWidth: 900, margin: '0 auto', padding: 14 }}>
-        <button onClick={soon} style={{ width: '100%', minHeight: 52, fontSize: 18, fontWeight: 700, background: '#0b5d4b', color: '#fff', border: 0, borderRadius: 12 }}>
-          + নতুন বিক্রি
+      <main style={{ maxWidth: 900, margin: '0 auto', padding: 12 }}>
+        <button onClick={soon} style={{ width: '100%', background: '#0b5e48', color: '#fff', border: 0, borderRadius: 12, padding: 16, fontSize: 18, fontWeight: 700 }}>
+          {t('+ নতুন বিক্রি', '+ New Sale')}
         </button>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginTop: 12 }}>
-          {cards.map(([label, value, color]) => (
-            <div key={label} style={{ background: '#fff', borderRadius: 12, padding: 14 }}>
-              <div style={{ fontSize: 14, color: '#51635e' }}>{label}</div>
-              <div style={{ fontSize: 23, fontWeight: 700, color }}>{value}</div>
+          {cards.map(([bn, en, value, money, color]) => (
+            <div key={en} style={{ background: '#fff', borderRadius: 12, padding: 14 }}>
+              <div style={{ fontSize: 14, color: '#5b6b66' }}>{t(bn, en)}</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color }}>{money ? '৳' : ''}{num(value)}</div>
             </div>
           ))}
         </div>
 
-        <List title="স্টক কমে গেছে" rows={lowStock} />
-        <List title="সর্বাধিক বিক্রিত" rows={topSold} />
+        {list(t('স্টক কমে গেছে', 'Low Stock'), lowStock)}
+        {list(t('সর্বাধিক বিক্রিত', 'Top Selling'), topSold)}
       </main>
 
-      <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, display: 'flex', background: '#fff', borderTop: '1px solid #d9e1de' }}>
-        {['হোম', 'বিক্রি', 'পণ্য', 'বাকি', 'আরও'].map((item, i) => (
-          <button key={item} onClick={i === 0 ? undefined : soon} style={{ flex: 1, padding: '18px 0', fontSize: 15, border: 0, background: 'none', color: i === 0 ? '#0b5d4b' : '#14231f', fontWeight: i === 0 ? 700 : 400 }}>
-            {item}
+      <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#fff', borderTop: '1px solid #dde5e2', display: 'flex' }}>
+        {menu.map(([bn, en], i) => (
+          <button key={en} onClick={i === 0 ? undefined : soon} style={{ flex: 1, background: 'none', border: 0, padding: '16px 0', fontSize: 15, color: i === 0 ? '#0b5e48' : '#13241f', fontWeight: i === 0 ? 700 : 400 }}>
+            {t(bn, en)}
           </button>
         ))}
       </nav>
