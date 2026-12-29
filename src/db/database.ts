@@ -1,0 +1,92 @@
+import Dexie, { type Table } from 'dexie'
+
+export type Base = {
+  id: string
+  createdAt: string
+  updatedAt: string
+  deletedAt: string | null
+  deviceId: string
+}
+
+export type Category = Base & { nameBn: string; nameEn: string; active: boolean }
+export type Unit = Base & { nameBn: string; nameEn: string; decimal: boolean; active: boolean }
+export type Product = Base & {
+  name: string
+  categoryId: string
+  unitId: string
+  buyPrice: number // paisa
+  sellPrice: number // paisa
+  stock: number // quantity x 1000
+  lowStock: number // quantity x 1000
+  active: boolean
+}
+
+export function getDeviceId(): string {
+  let id = localStorage.getItem('deviceId')
+  if (!id) {
+    id = crypto.randomUUID()
+    localStorage.setItem('deviceId', id)
+  }
+  return id
+}
+
+export function newBase(id: string = crypto.randomUUID()): Base {
+  const now = new Date().toISOString()
+  return { id, createdAt: now, updatedAt: now, deletedAt: null, deviceId: getDeviceId() }
+}
+
+class ShopDB extends Dexie {
+  categories!: Table<Category, string>
+  units!: Table<Unit, string>
+  products!: Table<Product, string>
+
+  constructor() {
+    super('my-shop-manager')
+    this.version(1).stores({
+      categories: 'id',
+      units: 'id',
+      products: 'id, categoryId, name',
+    })
+  }
+}
+
+export const db = new ShopDB()
+
+const categories = [
+  ['cosmetics', 'কসমেটিক্স ও স্কিনকেয়ার', 'Cosmetics & Skincare'],
+  ['stationery', 'স্কুল ও কলেজ স্টেশনারি', 'School & College Stationery'],
+  ['variety', 'চায়না ও দেশি ভ্যারাইটি', 'Chinese & Local Variety Items'],
+  ['gifts', 'গিফট ও খেলনা', 'Gift Items & Toys'],
+  ['mens', 'পুরুষদের পণ্য', "Men's Products"],
+  ['beauty', 'বিউটি ও ফ্যাশন এক্সেসরিজ', 'Beauty & Fashion Accessories'],
+]
+
+const units: [string, string, string, boolean][] = [
+  ['piece', 'পিস', 'pcs', false],
+  ['packet', 'প্যাকেট', 'packet', false],
+  ['bottle', 'বোতল', 'bottle', false],
+  ['set', 'সেট', 'set', false],
+  ['box', 'বক্স', 'box', false],
+  ['kg', 'কেজি', 'kg', true],
+  ['liter', 'লিটার', 'liter', true],
+]
+
+db.on('populate', (tx) => {
+  tx.table('categories').bulkAdd(
+    categories.map(([key, nameBn, nameEn]) => ({
+      ...newBase('cat-' + key),
+      nameBn,
+      nameEn,
+      active: true,
+    })),
+  )
+  tx.table('units').bulkAdd(
+    units.map(([key, nameBn, nameEn, decimal]) => ({
+      ...newBase('unit-' + key),
+      nameBn,
+      nameEn,
+      decimal,
+      active: true,
+    })),
+  )
+})
