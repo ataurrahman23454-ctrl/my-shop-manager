@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Products from './pages/Products'
 
 type Lang = 'bn' | 'en'
 
@@ -43,6 +44,7 @@ function readLang(): Lang {
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(readLang)
+  const [page, setPage] = useState(0)
   const t = (bn: string, en: string) => (lang === 'bn' ? bn : en)
   const num = (n: number) =>
     new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-IN').format(n)
@@ -70,6 +72,26 @@ export default function App() {
     </section>
   )
 
+  const home = (
+    <>
+      <button onClick={soon} style={{ width: '100%', background: '#0b5e48', color: '#fff', border: 0, borderRadius: 12, padding: 16, fontSize: 18, fontWeight: 700 }}>
+        {t('+ নতুন বিক্রি', '+ New Sale')}
+      </button>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginTop: 12 }}>
+        {cards.map(([bn, en, value, money, color]) => (
+          <div key={en} style={{ background: '#fff', borderRadius: 12, padding: 14 }}>
+            <div style={{ fontSize: 14, color: '#5b6b66' }}>{t(bn, en)}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color }}>{money ? '৳' : ''}{num(value)}</div>
+          </div>
+        ))}
+      </div>
+
+      {list(t('স্টক কমে গেছে', 'Low Stock'), lowStock)}
+      {list(t('সর্বাধিক বিক্রিত', 'Top Selling'), topSold)}
+    </>
+  )
+
   return (
     <div style={{ background: '#f1f5f3', color: '#13241f', minHeight: '100vh', fontFamily: 'sans-serif', paddingBottom: 72 }}>
       <header style={{ background: '#0c3b32', color: '#fff', padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -83,26 +105,12 @@ export default function App() {
       </header>
 
       <main style={{ maxWidth: 900, margin: '0 auto', padding: 12 }}>
-        <button onClick={soon} style={{ width: '100%', background: '#0b5e48', color: '#fff', border: 0, borderRadius: 12, padding: 16, fontSize: 18, fontWeight: 700 }}>
-          {t('+ নতুন বিক্রি', '+ New Sale')}
-        </button>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginTop: 12 }}>
-          {cards.map(([bn, en, value, money, color]) => (
-            <div key={en} style={{ background: '#fff', borderRadius: 12, padding: 14 }}>
-              <div style={{ fontSize: 14, color: '#5b6b66' }}>{t(bn, en)}</div>
-              <div style={{ fontSize: 22, fontWeight: 700, color }}>{money ? '৳' : ''}{num(value)}</div>
-            </div>
-          ))}
-        </div>
-
-        {list(t('স্টক কমে গেছে', 'Low Stock'), lowStock)}
-        {list(t('সর্বাধিক বিক্রিত', 'Top Selling'), topSold)}
+        {page === 2 ? <Products lang={lang} /> : home}
       </main>
 
       <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#fff', borderTop: '1px solid #dde5e2', display: 'flex' }}>
         {menu.map(([bn, en], i) => (
-          <button key={en} onClick={i === 0 ? undefined : soon} style={{ flex: 1, background: 'none', border: 0, padding: '16px 0', fontSize: 15, color: i === 0 ? '#0b5e48' : '#13241f', fontWeight: i === 0 ? 700 : 400 }}>
+          <button key={en} onClick={i === 0 || i === 2 ? () => setPage(i) : soon} style={{ flex: 1, background: 'none', border: 0, padding: '16px 0', fontSize: 15, color: page === i ? '#0b5e48' : '#13241f', fontWeight: page === i ? 700 : 400 }}>
             {t(bn, en)}
           </button>
         ))}
