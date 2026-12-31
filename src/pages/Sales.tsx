@@ -168,6 +168,19 @@ export default function Sales({ lang }: { lang: 'bn' | 'en' }) {
         <label style={{ display: 'block', marginBottom: 12 }}>
           <input type="checkbox" checked={perUnit} onChange={(e) => setPerUnit(e.target.checked)} /> {t('প্রতি এককের দাম লিখব', 'Enter price per unit')}
         </label>
+                {product && unit && (() => {
+          const amount = toNumber(qty, unit.decimal ? 3 : 0)
+          const taka = toNumber(price, 2)
+          if (!amount || !taka) return null
+          const q = Math.round(amount * 1000)
+          const total = perUnit ? Math.round((taka * 100 * q) / 1000) : Math.round(taka * 100)
+          const profit = total - Math.round((product.buyPrice * q) / 1000)
+          return (
+            <p style={{ fontSize: 17, fontWeight: 700, color: profit < 0 ? '#a4431d' : '#0b6b45' }}>
+              {t('মোট', 'Total')} {money(total)} · {profit < 0 ? t('লোকসান', 'Loss') : t('লাভ', 'Profit')} {money(Math.abs(profit))}
+            </p>
+          )
+        })()}
         {message && <p style={{ fontWeight: 700 }}>{message}</p>}
         <button type="submit" style={button} disabled={saving}>{t('বিক্রি Save', 'Save sale')}</button>
       </form>
