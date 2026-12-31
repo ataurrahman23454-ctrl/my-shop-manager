@@ -20,6 +20,30 @@ export type Product = Base & {
   lowStock: number // quantity x 1000
   active: boolean
 }
+export type Sale = Base & {
+  total: number // paisa
+  profit: number // paisa
+  paymentType: 'cash'
+  status: 'active' | 'cancelled'
+  cancelledAt: string | null
+}
+export type SaleItem = Base & {
+  saleId: string
+  productId: string
+  productName: string
+  unitBn: string
+  unitEn: string
+  qty: number // quantity x 1000
+  buyPrice: number // paisa, per unit at sale time
+  total: number // paisa
+  profit: number // paisa
+}
+export type StockMovement = Base & {
+  productId: string
+  type: 'sale' | 'sale_cancel'
+  qty: number // quantity x 1000, minus means stock out
+  refId: string
+}
 
 export function getDeviceId(): string {
   let id = localStorage.getItem('deviceId')
@@ -39,6 +63,9 @@ class ShopDB extends Dexie {
   categories!: Table<Category, string>
   units!: Table<Unit, string>
   products!: Table<Product, string>
+  sales!: Table<Sale, string>
+  saleItems!: Table<SaleItem, string>
+  stockMovements!: Table<StockMovement, string>
 
   constructor() {
     super('my-shop-manager')
@@ -46,6 +73,11 @@ class ShopDB extends Dexie {
       categories: 'id',
       units: 'id',
       products: 'id, categoryId, name',
+    })
+    this.version(2).stores({
+      sales: 'id, createdAt',
+      saleItems: 'id, saleId, productId',
+      stockMovements: 'id, productId, refId',
     })
   }
 }
