@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Products from './pages/Products'
 import Sales from './pages/Sales'
+import Backup from './pages/Backup'
 
 type Lang = 'bn' | 'en'
 
@@ -106,12 +107,12 @@ export default function App() {
       </header>
 
       <main style={{ maxWidth: 900, margin: '0 auto', padding: 12 }}>
-        {page === 1 ? <Sales lang={lang} /> : page === 2 ? <Products lang={lang} /> : home}
+        {page === 1 ? <Sales lang={lang} /> : page === 2 ? <Products lang={lang} /> : page === 4 ? <Backup lang={lang} /> : home}
       </main>
 
       <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#fff', borderTop: '1px solid #dde5e2', display: 'flex' }}>
         {menu.map(([bn, en], i) => (
-          <button key={en} onClick={i <= 2 ? () => setPage(i) : soon} style={{ flex: 1, background: 'none', border: 0, padding: '16px 0', fontSize: 15, color: page === i ? '#0b5e48' : '#13241f', fontWeight: page === i ? 700 : 400 }}>
+          <button key={en} onClick={i !== 3 ? () => setPage(i) : soon} style={{ flex: 1, background: 'none', border: 0, padding: '16px 0', fontSize: 15, color: page === i ? '#0b5e48' : '#13241f', fontWeight: page === i ? 700 : 400 }}>
             {t(bn, en)}
           </button>
         ))}
