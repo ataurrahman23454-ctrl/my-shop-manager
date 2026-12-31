@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Products from './pages/Products'
+import Sales from './pages/Sales'
 
 type Lang = 'bn' | 'en'
 
@@ -74,7 +75,7 @@ export default function App() {
 
   const home = (
     <>
-      <button onClick={soon} style={{ width: '100%', background: '#0b5e48', color: '#fff', border: 0, borderRadius: 12, padding: 16, fontSize: 18, fontWeight: 700 }}>
+      <button onClick={() => setPage(1)} style={{ width: '100%', background: '#0b5e48', color: '#fff', border: 0, borderRadius: 12, padding: 16, fontSize: 18, fontWeight: 700 }}>
         {t('+ নতুন বিক্রি', '+ New Sale')}
       </button>
 
@@ -97,7 +98,7 @@ export default function App() {
       <header style={{ background: '#0c3b32', color: '#fff', padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <div style={{ fontSize: 22, fontWeight: 700 }}>My Shop Manager</div>
-          <div style={{ fontSize: 13 }}>{t('নমুনা ডেটা (আসল হিসাব নয়)', 'Sample data (not real)')}</div>
+          <div style={{ fontSize: 13 }}>{page === 0 ? t('নমুনা ডেটা (আসল হিসাব নয়)', 'Sample data (not real)') : t('পরীক্ষামূলক', 'Testing')}</div>
         </div>
         <button onClick={changeLang} style={{ background: '#fff', color: '#0c3b32', border: 0, borderRadius: 8, padding: '10px 14px', fontWeight: 700 }}>
           {t('English', 'বাংলা')}
@@ -105,12 +106,12 @@ export default function App() {
       </header>
 
       <main style={{ maxWidth: 900, margin: '0 auto', padding: 12 }}>
-        {page === 2 ? <Products lang={lang} /> : home}
+        {page === 1 ? <Sales lang={lang} /> : page === 2 ? <Products lang={lang} /> : home}
       </main>
 
       <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#fff', borderTop: '1px solid #dde5e2', display: 'flex' }}>
         {menu.map(([bn, en], i) => (
-          <button key={en} onClick={i === 0 || i === 2 ? () => setPage(i) : soon} style={{ flex: 1, background: 'none', border: 0, padding: '16px 0', fontSize: 15, color: page === i ? '#0b5e48' : '#13241f', fontWeight: page === i ? 700 : 400 }}>
+          <button key={en} onClick={i <= 2 ? () => setPage(i) : soon} style={{ flex: 1, background: 'none', border: 0, padding: '16px 0', fontSize: 15, color: page === i ? '#0b5e48' : '#13241f', fontWeight: page === i ? 700 : 400 }}>
             {t(bn, en)}
           </button>
         ))}
