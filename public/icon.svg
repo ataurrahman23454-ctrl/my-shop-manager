@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#0b5e48"/>
+  <path d="M136 190 L160 128 H352 L376 190 Z" fill="#ffffff"/>
+  <rect x="150" y="204" width="212" height="180" rx="14" fill="#ffffff"/>
+  <text x="256" y="338" font-size="132" font-weight="700" text-anchor="middle" font-family="sans-serif" fill="#0b5e48">৳</text>
+</svg>
