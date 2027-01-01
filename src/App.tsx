@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Home from './pages/Home'
 import Products from './pages/Products'
 import Sales from './pages/Sales'
+import Due from './pages/Due'
 import More from './pages/More'
 
 type Lang = 'bn' | 'en'
@@ -35,9 +36,6 @@ export default function App() {
     } catch {}
   }
 
-  const soon = () =>
-    alert(t('এই অংশটি পরের ধাপে তৈরি হবে', 'Coming in a later step'))
-
   return (
     <div style={{ background: '#f1f5f3', color: '#13241f', minHeight: '100vh', fontFamily: 'sans-serif', paddingBottom: 72 }}>
       <header style={{ background: '#0c3b32', color: '#fff', padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -51,12 +49,12 @@ export default function App() {
       </header>
 
       <main style={{ maxWidth: 900, margin: '0 auto', padding: 12 }}>
-        {page === 1 ? <Sales lang={lang} /> : page === 2 ? <Products lang={lang} /> : page === 4 ? <More lang={lang} /> : <Home lang={lang} onSale={() => setPage(1)} />}
+        {page === 1 ? <Sales lang={lang} /> : page === 2 ? <Products lang={lang} /> : page === 3 ? <Due lang={lang} /> : page === 4 ? <More lang={lang} /> : <Home lang={lang} onSale={() => setPage(1)} />}
       </main>
 
       <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#fff', borderTop: '1px solid #dde5e2', display: 'flex' }}>
         {menu.map(([bn, en], i) => (
-          <button key={en} onClick={i !== 3 ? () => setPage(i) : soon} style={{ flex: 1, background: 'none', border: 0, padding: '16px 0', fontSize: 15, color: page === i ? '#0b5e48' : '#13241f', fontWeight: page === i ? 700 : 400 }}>
+          <button key={en} onClick={() => setPage(i)} style={{ flex: 1, background: 'none', border: 0, padding: '16px 0', fontSize: 15, color: page === i ? '#0b5e48' : '#13241f', fontWeight: page === i ? 700 : 400 }}>
             {t(bn, en)}
           </button>
         ))}
