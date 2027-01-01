@@ -73,6 +73,13 @@ export type Payment = Base & {
   cancelledAt: string | null
 }
 
+export type Expense = Base & {
+  title: string
+  amount: number // paisa
+  status: 'active' | 'cancelled'
+  cancelledAt: string | null
+}
+
 export function getDeviceId(): string {
   let id = localStorage.getItem('deviceId')
   if (!id) {
@@ -97,68 +104,4 @@ class ShopDB extends Dexie {
   purchases!: Table<Purchase, string>
   purchaseItems!: Table<PurchaseItem, string>
   customers!: Table<Customer, string>
-  payments!: Table<Payment, string>
-
-  constructor() {
-    super('my-shop-manager')
-    this.version(1).stores({
-      categories: 'id',
-      units: 'id',
-      products: 'id, categoryId, name',
-    })
-    this.version(2).stores({
-      sales: 'id, createdAt',
-      saleItems: 'id, saleId, productId',
-      stockMovements: 'id, productId, refId',
-    })
-    this.version(3).stores({
-      purchases: 'id, createdAt',
-      purchaseItems: 'id, purchaseId, productId',
-    })
-    this.version(4).stores({
-      customers: 'id, name',
-      payments: 'id, customerId, createdAt',
-    })
-  }
-}
-
-export const db = new ShopDB()
-
-const categories = [
-  ['cosmetics', 'কসমেটিক্স ও স্কিনকেয়ার', 'Cosmetics & Skincare'],
-  ['stationery', 'স্কুল ও কলেজ স্টেশনারি', 'School & College Stationery'],
-  ['variety', 'চায়না ও দেশি ভ্যারাইটি', 'Chinese & Local Variety Items'],
-  ['gifts', 'গিফট ও খেলনা', 'Gift Items & Toys'],
-  ['mens', 'পুরুষদের পণ্য', "Men's Products"],
-  ['beauty', 'বিউটি ও ফ্যাশন এক্সেসরিজ', 'Beauty & Fashion Accessories'],
-]
-
-const units: [string, string, string, boolean][] = [
-  ['piece', 'পিস', 'pcs', false],
-  ['packet', 'প্যাকেট', 'packet', false],
-  ['bottle', 'বোতল', 'bottle', false],
-  ['set', 'সেট', 'set', false],
-  ['box', 'বক্স', 'box', false],
-  ['kg', 'কেজি', 'kg', true],
-  ['liter', 'লিটার', 'liter', true],
-]
-
-db.on('populate', (tx) => {
-  tx.table('categories').bulkAdd(
-    categories.map(([key, nameBn, nameEn]) => ({
-      ...newBase('cat-' + key),
-      nameBn,
-      nameEn,
-      active: true,
-    })),
-  )
-  tx.table('units').bulkAdd(
-    units.map(([key, nameBn, nameEn, decimal]) => ({
-      ...newBase('unit-' + key),
-      nameBn,
-      nameEn,
-      decimal,
-      active: true,
-    })),
-  )
-})
+  payments!: Table
