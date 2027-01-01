@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Home from './pages/Home'
 import Products from './pages/Products'
 import Sales from './pages/Sales'
-import Backup from './pages/Backup'
+import More from './pages/More'
 
 type Lang = 'bn' | 'en'
 
@@ -51,7 +51,7 @@ export default function App() {
       </header>
 
       <main style={{ maxWidth: 900, margin: '0 auto', padding: 12 }}>
-        {page === 1 ? <Sales lang={lang} /> : page === 2 ? <Products lang={lang} /> : page === 4 ? <Backup lang={lang} /> : <Home lang={lang} onSale={() => setPage(1)} />}
+        {page === 1 ? <Sales lang={lang} /> : page === 2 ? <Products lang={lang} /> : page === 4 ? <More lang={lang} /> : <Home lang={lang} onSale={() => setPage(1)} />}
       </main>
 
       <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#fff', borderTop: '1px solid #dde5e2', display: 'flex' }}>
