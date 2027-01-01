@@ -1,36 +1,47 @@
 import { useState } from 'react'
 import Purchases from './Purchases'
 import Expenses from './Expenses'
+import Reports from './Reports'
 import Backup from './Backup'
 
-export default function More({ lang }: { lang: 'bn' | 'en' }) {
-  const [tab, setTab] = useState<'purchase' | 'expense' | 'backup'>('purchase')
+type Tab = 'purchase' | 'expense' | 'report' | 'backup'
 
-  const style = (active: boolean) => ({
-    flex: 1,
-    padding: 12,
-    fontSize: 16,
-    fontWeight: 700,
-    borderRadius: 10,
-    border: '1px solid #0b5e48',
-    background: active ? '#0b5e48' : '#fff',
-    color: active ? '#fff' : '#0b5e48',
-  })
+export default function More({ lang }: { lang: 'bn' | 'en' }) {
+  const [tab, setTab] = useState<Tab>('purchase')
+
+  const tabs: [Tab, string, string][] = [
+    ['purchase', 'ক্রয়', 'Purchase'],
+    ['expense', 'খরচ', 'Expense'],
+    ['report', 'রিপোর্ট', 'Report'],
+    ['backup', 'ব্যাকআপ', 'Backup'],
+  ]
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-        <button style={style(tab === 'purchase')} onClick={() => setTab('purchase')}>
-          {lang === 'bn' ? 'ক্রয়' : 'Purchase'}
-        </button>
-        <button style={style(tab === 'expense')} onClick={() => setTab('expense')}>
-          {lang === 'bn' ? 'খরচ' : 'Expense'}
-        </button>
-        <button style={style(tab === 'backup')} onClick={() => setTab('backup')}>
-          {lang === 'bn' ? 'ব্যাকআপ' : 'Backup'}
-        </button>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+        {tabs.map(([key, bn, en]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            style={{
+              flex: 1,
+              padding: '12px 2px',
+              fontSize: 15,
+              fontWeight: 700,
+              borderRadius: 10,
+              border: '1px solid #0b5e48',
+              background: tab === key ? '#0b5e48' : '#fff',
+              color: tab === key ? '#fff' : '#0b5e48',
+            }}
+          >
+            {lang === 'bn' ? bn : en}
+          </button>
+        ))}
       </div>
-      {tab === 'purchase' ? <Purchases lang={lang} /> : tab === 'expense' ? <Expenses lang={lang} /> : <Backup lang={lang} />}
+      {tab === 'purchase' && <Purchases lang={lang} />}
+      {tab === 'expense' && <Expenses lang={lang} />}
+      {tab === 'report' && <Reports lang={lang} />}
+      {tab === 'backup' && <Backup lang={lang} />}
     </div>
   )
 }
