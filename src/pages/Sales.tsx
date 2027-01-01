@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { db, newBase, getDeviceId, type Product, type Unit, type Sale, type SaleItem } from '../db/database'
+import { db, newBase, getDeviceId, type Product, type Unit, type Sale, type SaleItem, type Customer } from '../db/database'
 
 function toNumber(text: string, places: number): number | null {
   const clean = text
@@ -24,6 +24,10 @@ export default function Sales({ lang }: { lang: 'bn' | 'en' }) {
   const [perUnit, setPerUnit] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [isDue, setIsDue] = useState(false)
+  const [customerId, setCustomerId] = useState('')
+  const [paid, setPaid] = useState('')
 
   const t = (bn: string, en: string) => (lang === 'bn' ? bn : en)
   const locale = lang === 'bn' ? 'bn-BD' : 'en-IN'
@@ -31,16 +35,18 @@ export default function Sales({ lang }: { lang: 'bn' | 'en' }) {
   const money = (paisa: number) => '৳' + num(paisa / 100)
 
   const load = async () => {
-    const [p, u, s, i] = await Promise.all([
+    const [p, u, s, i, c] = await Promise.all([
       db.products.toArray(),
       db.units.toArray(),
       db.sales.orderBy('createdAt').reverse().toArray(),
       db.saleItems.toArray(),
+      db.customers.toArray(),
     ])
     setProducts(p.filter((x) => x.active && !x.deletedAt))
     setUnits(u)
     setSales(s)
     setItems(i)
+    setCustomers(c)
   }
 
   useEffect(() => {
@@ -74,6 +80,19 @@ export default function Sales({ lang }: { lang: 'bn' | 'en' }) {
     if (total < Math.round((product.buyPrice * q) / 1000) && !confirm(t('কেনা দামের চেয়ে কমে বিক্রি হচ্ছে। Save করবেন?', 'Selling below cost. Save anyway?'))) {
       return
     }
+    let paidPaisa = 0
+    if (isDue) {
+      if (!customerId) {
+        setMessage(t('কাস্টমার বাছাই করুন', 'Select a customer'))
+        return
+      }
+      const now = paid.trim() ? toNumber(paid, 2) : 0
+      if (now === null || Math.round(now * 100) >= total) {
+        setMessage(t('এখন দেওয়া টাকা মোট দামের চেয়ে কম হতে হবে', 'Paid amount must be less than total'))
+        return
+      }
+      paidPaisa = Math.round(now * 100)
+    }
 
     setSaving(true)
     try {
@@ -81,7 +100,11 @@ export default function Sales({ lang }: { lang: 'bn' | 'en' }) {
         const fresh = await db.products.get(product.id)
         if (!fresh || fresh.stock < q) throw new Error(t('স্টকে এত পণ্য নেই', 'Not enough stock'))
         const profit = total - Math.round((fresh.buyPrice * q) / 1000)
-        const sale: Sale = { ...newBase(), total, profit, paymentType: 'cash', status: 'active', cancelledAt: null }
+        const sale: Sale = { ...newBase(), total, profit, paymentType: isDue ? 'due' : 'cash', status: 'active', cancelledAt: null }
+        if (isDue) {
+          sale.customerId = customerId
+          sale.paid = paidPaisa
+        }
         await db.sales.add(sale)
         await db.saleItems.add({
           ...newBase(),
@@ -102,6 +125,9 @@ export default function Sales({ lang }: { lang: 'bn' | 'en' }) {
       setSearch('')
       setQty('')
       setPrice('')
+      setIsDue(false)
+      setCustomerId('')
+      setPaid('')
       await load()
       setMessage(t('বিক্রি Save হয়েছে ✅', 'Sale saved ✅'))
     } catch (err) {
@@ -168,7 +194,7 @@ export default function Sales({ lang }: { lang: 'bn' | 'en' }) {
         <label style={{ display: 'block', marginBottom: 12 }}>
           <input type="checkbox" checked={perUnit} onChange={(e) => setPerUnit(e.target.checked)} /> {t('প্রতি এককের দাম লিখব', 'Enter price per unit')}
         </label>
-                {product && unit && (() => {
+        {product && unit && (() => {
           const amount = toNumber(qty, unit.decimal ? 3 : 0)
           const taka = toNumber(price, 2)
           if (!amount || !taka) return null
@@ -181,6 +207,20 @@ export default function Sales({ lang }: { lang: 'bn' | 'en' }) {
             </p>
           )
         })()}
+        <label style={{ display: 'block', marginBottom: 12, fontWeight: 700 }}>
+          <input type="checkbox" checked={isDue} onChange={(e) => setIsDue(e.target.checked)} /> {t('বাকিতে বিক্রি', 'Sell on due')}
+        </label>
+        {isDue && (
+          <>
+            <select style={input} value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+              <option value="">{t('কাস্টমার বাছাই করুন', 'Select customer')}</option>
+              {customers.filter((c) => c.active && !c.deletedAt).map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            <input style={input} inputMode="decimal" placeholder={t('এখন কত টাকা দিল ৳ (না দিলে খালি)', 'Paid now ৳ (optional)')} value={paid} onChange={(e) => setPaid(e.target.value)} />
+          </>
+        )}
         {message && <p style={{ fontWeight: 700 }}>{message}</p>}
         <button type="submit" style={button} disabled={saving}>{t('বিক্রি Save', 'Save sale')}</button>
       </form>
@@ -196,6 +236,11 @@ export default function Sales({ lang }: { lang: 'bn' | 'en' }) {
             <div style={{ fontSize: 14 }}>
               {money(s.total)} · {t('লাভ', 'Profit')} {money(s.profit)}
             </div>
+            {s.paymentType === 'due' && (
+              <div style={{ fontSize: 14, color: '#a4431d' }}>
+                {t('বাকি', 'Due')}: {customers.find((c) => c.id === s.customerId)?.name} · {money(s.total - (s.paid ?? 0))}
+              </div>
+            )}
             <div style={{ fontSize: 13, color: '#5b6b66' }}>
               {new Date(s.createdAt).toLocaleString(locale, { timeZone: 'Asia/Dhaka', dateStyle: 'medium', timeStyle: 'short' })}
             </div>
