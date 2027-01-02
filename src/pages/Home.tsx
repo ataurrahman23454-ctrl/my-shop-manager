@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { db, type Product, type Unit, type Sale, type SaleItem, type Customer, type Payment, type Expense } from '../db/database'
+import { db, type Product, type Unit, type Sale, type SaleItem, type Customer, type Payment, type Expense, type Adjustment } from '../db/database'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' })
 
@@ -12,6 +12,7 @@ export default function Home({ lang, onSale }: { lang: 'bn' | 'en'; onSale: () =
   const [customers, setCustomers] = useState<Customer[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
+  const [adjustments, setAdjustments] = useState<Adjustment[]>([])
 
   useEffect(() => {
     Promise.all([db.products.toArray(), db.units.toArray(), db.sales.toArray(), db.saleItems.toArray()])
@@ -29,6 +30,9 @@ export default function Home({ lang, onSale }: { lang: 'bn' | 'en'; onSale: () =
         setExpenses(x.filter((y) => y.status === 'active'))
       })
       .catch((e) => setError(String(e)))
+    db.adjustments.toArray()
+      .then((a) => setAdjustments(a.filter((y) => y.status === 'active' && y.reason !== 'count')))
+      .catch((e) => setError(String(e)))
   }, [])
 
   const t = (bn: string, en: string) => (lang === 'bn' ? bn : en)
@@ -42,6 +46,8 @@ export default function Home({ lang, onSale }: { lang: 'bn' | 'en'; onSale: () =
   const month = sales.filter((s) => day(s.createdAt).slice(0, 7) === now.slice(0, 7))
 
   const todayExpense = expenses.filter((x) => day(x.createdAt) === now).reduce((a, x) => a + x.amount, 0)
+  // আজ নষ্ট বা হারানো মালের লোকসান
+  const todayLoss = -adjustments.filter((a) => day(a.createdAt) === now).reduce((sum, a) => sum + a.value, 0)
   // মোট বাকি = আগের বাকি + বাকিতে বিক্রি - টাকা জমা (বাকি পেজের একই হিসাব)
   const totalDue = customers.reduce((all, c) => {
     const balance =
@@ -55,7 +61,7 @@ export default function Home({ lang, onSale }: { lang: 'bn' | 'en'; onSale: () =
     [t('আজকের বিক্রি', "Today's Sales"), money(sum(today, 'total'))],
     [t('আজকের বিক্রির লাভ', "Today's Sales Profit"), money(sum(today, 'profit'))],
     [t('আজকের খরচ', "Today's Expense"), money(todayExpense)],
-    [t('আজকের নিট লাভ', "Today's Net Profit"), money(sum(today, 'profit') - todayExpense)],
+    [t('আজকের নিট লাভ', "Today's Net Profit"), money(sum(today, 'profit') - todayExpense - todayLoss)],
     [t('মোট বাকি (পাওনা)', 'Total Due'), money(totalDue)],
     [t('মাসিক বিক্রি', 'Monthly Sales'), money(sum(month, 'total'))],
     [t('মাসিক বিক্রির লাভ', 'Monthly Sales Profit'), money(sum(month, 'profit'))],
