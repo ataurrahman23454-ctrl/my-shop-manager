@@ -56,7 +56,7 @@ export type PurchaseItem = Base & {
 }
 export type StockMovement = Base & {
   productId: string
-  type: 'sale' | 'sale_cancel' | 'purchase' | 'purchase_cancel'
+  type: 'sale' | 'sale_cancel' | 'purchase' | 'purchase_cancel' | 'adjust' | 'adjust_cancel'
   qty: number // quantity x 1000, minus means stock out
   refId: string
 }
@@ -76,6 +76,18 @@ export type Payment = Base & {
 export type Expense = Base & {
   title: string
   amount: number // paisa
+  status: 'active' | 'cancelled'
+  cancelledAt: string | null
+}
+
+export type Adjustment = Base & {
+  productId: string
+  productName: string
+  unitBn: string
+  unitEn: string
+  reason: 'damaged' | 'lost' | 'count'
+  qty: number // quantity x 1000, minus means stock out
+  value: number // paisa at buy price
   status: 'active' | 'cancelled'
   cancelledAt: string | null
 }
@@ -106,6 +118,7 @@ class ShopDB extends Dexie {
   customers!: Table<Customer, string>
   payments!: Table<Payment, string>
   expenses!: Table<Expense, string>
+  adjustments!: Table<Adjustment, string>
 
   constructor() {
     super('my-shop-manager')
@@ -129,6 +142,9 @@ class ShopDB extends Dexie {
     })
     this.version(5).stores({
       expenses: 'id, createdAt',
+    })
+    this.version(6).stores({
+      adjustments: 'id, productId, createdAt',
     })
   }
 }
