@@ -4,8 +4,9 @@ import Stock from './Stock'
 import Expenses from './Expenses'
 import Reports from './Reports'
 import Backup from './Backup'
+import Settings from './Settings'
 
-type Tab = 'purchase' | 'stock' | 'expense' | 'report' | 'backup'
+type Tab = 'purchase' | 'stock' | 'expense' | 'report' | 'backup' | 'settings'
 
 export default function More({ lang }: { lang: 'bn' | 'en' }) {
   const [tab, setTab] = useState<Tab>('purchase')
@@ -16,6 +17,7 @@ export default function More({ lang }: { lang: 'bn' | 'en' }) {
     ['expense', 'খরচ', 'Expense'],
     ['report', 'রিপোর্ট', 'Report'],
     ['backup', 'ব্যাকআপ', 'Backup'],
+    ['settings', 'সেটিং', 'Settings'],
   ]
 
   return (
@@ -45,6 +47,7 @@ export default function More({ lang }: { lang: 'bn' | 'en' }) {
       {tab === 'expense' && <Expenses lang={lang} />}
       {tab === 'report' && <Reports lang={lang} />}
       {tab === 'backup' && <Backup lang={lang} />}
+      {tab === 'settings' && <Settings lang={lang} />}
     </div>
   )
 }
