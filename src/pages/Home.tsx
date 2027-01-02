@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { db, type Product, type Unit, type Sale, type SaleItem } from '../db/database'
+import { db, type Product, type Unit, type Sale, type SaleItem, type Customer, type Payment, type Expense } from '../db/database'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' })
 
@@ -9,6 +9,9 @@ export default function Home({ lang, onSale }: { lang: 'bn' | 'en'; onSale: () =
   const [sales, setSales] = useState<Sale[]>([])
   const [items, setItems] = useState<SaleItem[]>([])
   const [error, setError] = useState('')
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [expenses, setExpenses] = useState<Expense[]>([])
 
   useEffect(() => {
     Promise.all([db.products.toArray(), db.units.toArray(), db.sales.toArray(), db.saleItems.toArray()])
@@ -19,21 +22,41 @@ export default function Home({ lang, onSale }: { lang: 'bn' | 'en'; onSale: () =
         setItems(i)
       })
       .catch((e) => setError(String(e)))
+    Promise.all([db.customers.toArray(), db.payments.toArray(), db.expenses.toArray()])
+      .then(([c, p, x]) => {
+        setCustomers(c.filter((y) => y.active && !y.deletedAt))
+        setPayments(p.filter((y) => y.status === 'active'))
+        setExpenses(x.filter((y) => y.status === 'active'))
+      })
+      .catch((e) => setError(String(e)))
   }, [])
 
   const t = (bn: string, en: string) => (lang === 'bn' ? bn : en)
   const num = (n: number) =>
     new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-IN', { maximumFractionDigits: 3 }).format(n)
-  const money = (paisa: number) => '৳' + num(paisa / 100)
+  const money = (paisa: number) => (paisa < 0 ? '-' : '') + '৳' + num(Math.abs(paisa) / 100)
   const sum = (list: Sale[], key: 'total' | 'profit') => list.reduce((a, s) => a + s[key], 0)
 
   const now = day(new Date().toISOString())
   const today = sales.filter((s) => day(s.createdAt) === now)
   const month = sales.filter((s) => day(s.createdAt).slice(0, 7) === now.slice(0, 7))
 
+  const todayExpense = expenses.filter((x) => day(x.createdAt) === now).reduce((a, x) => a + x.amount, 0)
+  // মোট বাকি = আগের বাকি + বাকিতে বিক্রি - টাকা জমা (বাকি পেজের একই হিসাব)
+  const totalDue = customers.reduce((all, c) => {
+    const balance =
+      c.openingDue +
+      sales.filter((s) => s.paymentType === 'due' && s.customerId === c.id).reduce((a, s) => a + s.total - (s.paid ?? 0), 0) -
+      payments.filter((p) => p.customerId === c.id).reduce((a, p) => a + p.amount, 0)
+    return all + Math.max(balance, 0)
+  }, 0)
+
   const cards = [
     [t('আজকের বিক্রি', "Today's Sales"), money(sum(today, 'total'))],
     [t('আজকের বিক্রির লাভ', "Today's Sales Profit"), money(sum(today, 'profit'))],
+    [t('আজকের খরচ', "Today's Expense"), money(todayExpense)],
+    [t('আজকের নিট লাভ', "Today's Net Profit"), money(sum(today, 'profit') - todayExpense)],
+    [t('মোট বাকি (পাওনা)', 'Total Due'), money(totalDue)],
     [t('মাসিক বিক্রি', 'Monthly Sales'), money(sum(month, 'total'))],
     [t('মাসিক বিক্রির লাভ', 'Monthly Sales Profit'), money(sum(month, 'profit'))],
     [t('মোট পণ্য', 'Total Products'), num(products.length)],
