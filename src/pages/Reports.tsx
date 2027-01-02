@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { db, type Sale, type SaleItem, type Expense, type Purchase, type Payment } from '../db/database'
+import { db, type Sale, type SaleItem, type Expense, type Purchase, type Payment, type Adjustment } from '../db/database'
 
 // বাংলাদেশ সময় অনুযায়ী তারিখ
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' })
 
 type Mode = 'day' | 'month' | 'year'
-type Data = { sales: Sale[]; items: SaleItem[]; expenses: Expense[]; purchases: Purchase[]; payments: Payment[] }
+type Data = { sales: Sale[]; items: SaleItem[]; expenses: Expense[]; purchases: Purchase[]; payments: Payment[]; adjustments: Adjustment[] }
 
 export default function Reports({ lang }: { lang: 'bn' | 'en' }) {
   const today = day(new Date().toISOString())
@@ -13,12 +13,12 @@ export default function Reports({ lang }: { lang: 'bn' | 'en' }) {
   const [date, setDate] = useState(today)
   const [month, setMonth] = useState(today.slice(0, 7))
   const [year, setYear] = useState(today.slice(0, 4))
-  const [data, setData] = useState<Data>({ sales: [], items: [], expenses: [], purchases: [], payments: [] })
+  const [data, setData] = useState<Data>({ sales: [], items: [], expenses: [], purchases: [], payments: [], adjustments: [] })
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([db.sales.toArray(), db.saleItems.toArray(), db.expenses.toArray(), db.purchases.toArray(), db.payments.toArray()])
-      .then(([sales, items, expenses, purchases, payments]) => setData({ sales, items, expenses, purchases, payments }))
+    Promise.all([db.sales.toArray(), db.saleItems.toArray(), db.expenses.toArray(), db.purchases.toArray(), db.payments.toArray(), db.adjustments.toArray()])
+      .then(([sales, items, expenses, purchases, payments, adjustments]) => setData({ sales, items, expenses, purchases, payments, adjustments }))
       .catch((e) => setError(String(e)))
   }, [])
 
@@ -39,7 +39,9 @@ export default function Reports({ lang }: { lang: 'bn' | 'en' }) {
   const expense = pick(data.expenses).reduce((a, x) => a + x.amount, 0)
   const bought = pick(data.purchases).reduce((a, x) => a + x.total, 0)
   const received = pick(data.payments).reduce((a, x) => a + x.amount, 0)
-  const net = profit - expense
+  // নষ্ট বা হারানো মালের লোকসান (কেনা দামে)
+  const loss = -pick(data.adjustments).filter((a) => a.reason !== 'count').reduce((a, x) => a + x.value, 0)
+  const net = profit - expense - loss
 
   const ids = new Set(sales.map((s) => s.id))
   const byProduct = new Map<string, { name: string; unit: string; qty: number; total: number; profit: number }>()
@@ -83,6 +85,7 @@ export default function Reports({ lang }: { lang: 'bn' | 'en' }) {
         <div style={line}><span>{t('মোট বিক্রি', 'Total sales')}</span><b>{money(salesTotal)}</b></div>
         <div style={line}><span>{t('বিক্রির লাভ', 'Sales profit')}</span><b>{money(profit)}</b></div>
         <div style={line}><span>{t('খরচ', 'Expenses')}</span><b>{money(expense)}</b></div>
+        <div style={line}><span>{t('নষ্ট/হারানো মাল', 'Damaged/lost stock')}</span><b>{money(loss)}</b></div>
         <div style={{ ...line, borderTop: '2px solid #0b5e48', fontSize: 20, color: net < 0 ? '#a4431d' : '#0b6b45' }}>
           <b>{net < 0 ? t('নিট লোকসান', 'Net loss') : t('নিট লাভ', 'Net profit')}</b>
           <b>{money(Math.abs(net))}</b>
