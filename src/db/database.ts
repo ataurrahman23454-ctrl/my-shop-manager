@@ -42,6 +42,8 @@ export type SaleItem = Base & {
 }
 export type Purchase = Base & {
   total: number // paisa
+  supplierId?: string // বাকিতে কেনা হলে
+  paid?: number // paisa, কেনার সময় যত টাকা দিলেন
   status: 'active' | 'cancelled'
   cancelledAt: string | null
 }
@@ -92,6 +94,19 @@ export type Adjustment = Base & {
   cancelledAt: string | null
 }
 
+export type Supplier = Base & {
+  name: string
+  phone: string
+  openingDue: number // paisa, আগের দেনা
+  active: boolean
+}
+export type SupplierPayment = Base & {
+  supplierId: string
+  amount: number // paisa
+  status: 'active' | 'cancelled'
+  cancelledAt: string | null
+}
+
 export function getDeviceId(): string {
   let id = localStorage.getItem('deviceId')
   if (!id) {
@@ -119,6 +134,8 @@ class ShopDB extends Dexie {
   payments!: Table<Payment, string>
   expenses!: Table<Expense, string>
   adjustments!: Table<Adjustment, string>
+  suppliers!: Table<Supplier, string>
+  supplierPayments!: Table<SupplierPayment, string>
 
   constructor() {
     super('my-shop-manager')
@@ -145,6 +162,10 @@ class ShopDB extends Dexie {
     })
     this.version(6).stores({
       adjustments: 'id, productId, createdAt',
+    })
+    this.version(7).stores({
+      suppliers: 'id, name',
+      supplierPayments: 'id, supplierId, createdAt',
     })
   }
 }
